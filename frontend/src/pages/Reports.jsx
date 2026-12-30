@@ -81,7 +81,7 @@ const Reports = () => {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
               <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `₹${(v/1000).toFixed(0)}K`} />
+              <YAxis tick={{ fontSize: 11 }} tickFormatter={v => (v >= 1000 ? `₹${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}K` : `₹${Math.round(v)}`)} />
               <Tooltip formatter={v => formatCurrency(v)} contentStyle={{ borderRadius: '8px', fontSize: '13px' }} />
               <Area type="monotone" dataKey="Revenue" stroke="var(--primary)" strokeWidth={2} fill="url(#revGrad2)" />
             </AreaChart>
@@ -115,7 +115,7 @@ const Reports = () => {
               <BarChart data={monthlyData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `₹${(v/1000).toFixed(0)}K`} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={v => (v >= 1000 ? `₹${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}K` : `₹${Math.round(v)}`)} />
                 <Tooltip formatter={v => formatCurrency(v)} contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
                 <Bar dataKey="Expenses" fill="var(--accent-warm)" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -132,7 +132,7 @@ const Reports = () => {
           <BarChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
             <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `₹${(v/1000).toFixed(0)}K`} />
+            <YAxis tick={{ fontSize: 11 }} tickFormatter={v => (v >= 1000 ? `₹${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}K` : `₹${Math.round(v)}`)} />
             <Tooltip formatter={v => formatCurrency(v)} contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
             <Legend wrapperStyle={{ fontSize: '12px' }} />
             <Bar dataKey="Revenue" fill="var(--primary)" radius={[4, 4, 0, 0]} />

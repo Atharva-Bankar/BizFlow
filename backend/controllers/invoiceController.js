@@ -4,6 +4,7 @@ const Customer = require('../models/Customer');
 const Booking = require('../models/Booking');
 const Order = require('../models/Order');
 const Notification = require('../models/Notification');
+const { emitNotification } = require('../utils/notify');
 const generateInvoicePDF = require('../services/pdfService');
 const { logAudit } = require('../utils/auditLogger');
 
@@ -152,12 +153,13 @@ const createInvoice = async (req, res, next) => {
       notes
     });
 
-    await Notification.create({
+    const createdNotice = await Notification.create({
       title: 'Invoice Generated',
       message: `Invoice ${invoice.invoiceNumber} for ₹${total.toLocaleString('en-IN')} created for ${customer.name}`,
       type: 'invoice',
       link: `/invoices`,
     });
+    emitNotification(req.app.get('io'), createdNotice);
 
     await logAudit({
       user: req.user,

@@ -45,12 +45,14 @@ io.use(async (socket, next) => {
     const user = await User.findOne({ _id: claims.id, isActive: true });
     if (!user) throw new Error();
     socket.data.userId = String(user._id);
+    socket.data.role = user.role;
     socket.data.expires = claims.exp;
     next();
   } catch { next(new Error('Unauthorized')); }
 });
 io.on('connection', socket => {
   socket.join(socket.data.userId);
+  if (socket.data.role === 'admin') socket.join('role:admin');
   const timer=setTimeout(()=>socket.disconnect(true),Math.max(0,socket.data.expires*1000-Date.now()));
   socket.on('disconnect',()=>clearTimeout(timer));
 });
@@ -60,7 +62,21 @@ app.set('io', io);
 server.io = io;
 
 // Security Headers & Rate Limiting
-app.use(helmet({ crossOriginResourcePolicy: false }));
+const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID);
+app.use(helmet({
+  crossOriginResourcePolicy: false,
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: googleEnabled ? ["'self'", 'https://accounts.google.com'] : ["'self'"],
+      frameSrc: googleEnabled ? ["'self'", 'https://accounts.google.com'] : ["'self'"],
+      connectSrc: ["'self'", 'ws:', 'wss:', clientOrigin, ...(googleEnabled ? ['https://accounts.google.com'] : [])],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', ...(googleEnabled ? ['https://accounts.google.com'] : [])],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+      imgSrc: ["'self'", 'data:', 'https:'],
+    },
+  },
+}));
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes

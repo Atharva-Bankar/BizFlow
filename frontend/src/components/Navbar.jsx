@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { io } from 'socket.io-client';
 import { notificationsAPI, searchAPI } from '../services/api';
 import { getInitials, timeAgo } from '../utils/formatters';
 
@@ -30,7 +31,34 @@ const Navbar = ({ onMenuToggle }) => {
   const searchRef = useRef(null);
 
   useEffect(() => {
-    fetchNotifications();
+    let active = true;
+    notificationsAPI.getAll()
+      .then((res) => {
+        if (!active) return;
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || 0);
+      })
+      .catch(() => { /* silent */ });
+
+    const token = localStorage.getItem('bizflow_token');
+    if (!token) return () => { active = false; };
+
+    const apiUrl = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '');
+    const socketOrigin = apiUrl ? apiUrl.replace(/\/api\/?$/, '') : window.location.origin;
+    const socket = io(socketOrigin, {
+      auth: { token },
+      reconnectionAttempts: 3,
+      transports: ['websocket', 'polling'],
+    });
+    socket.on('notification:new', (notice) => {
+      if (!active || !notice?._id) return;
+      setNotifications((prev) => (prev.some((n) => n._id === notice._id) ? prev : [notice, ...prev].slice(0, 50)));
+      setUnreadCount((prev) => prev + 1);
+    });
+    return () => {
+      active = false;
+      socket.disconnect();
+    };
   }, []);
 
   // Close dropdowns on outside click

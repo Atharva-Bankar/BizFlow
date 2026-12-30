@@ -2,6 +2,7 @@ const Payment = require('../models/Payment');
 const Invoice = require('../models/Invoice');
 const Customer = require('../models/Customer');
 const Notification = require('../models/Notification');
+const { emitNotification } = require('../utils/notify');
 const { logAudit } = require('../utils/auditLogger');
 
 // @desc    Get all payments
@@ -80,6 +81,7 @@ function savePayment(edit) {
   return async (req, res, next) => {
     try {
       let payment;
+      let createdNotice;
       await Payment.db.transaction(async (session) => {
         const entry = edit
           ? await Payment.findById(req.params.id).session(session)
@@ -113,8 +115,8 @@ function savePayment(edit) {
           },
           { session }
         );
-        if (entry.status === 'paid')
-          await Notification.create(
+        if (entry.status === 'paid') {
+          [createdNotice] = await Notification.create(
             [
               {
                 title: 'Payment recorded',
@@ -125,8 +127,10 @@ function savePayment(edit) {
             ],
             { session }
           );
+        }
         payment = entry;
       });
+      emitNotification(req.app.get('io'), createdNotice);
       await logAudit({
         user: req.user,
         action: edit ? 'UPDATE' : 'PAYMENT_RECORDED',

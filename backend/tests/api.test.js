@@ -39,7 +39,7 @@ test('Bizflow: disposable full-stack API', async t => {
     await api('/notifications/read-all',admin,{},200,'PUT');
     assert.equal((await api('/notifications',admin)).unreadCount,0);
   });
-  await t.test('socket rejects anonymous clients and joins only authenticated room',async()=>{
+  await t.test('socket rejects anonymous clients, isolates rooms, and pushes admin broadcasts only to admins',async()=>{
     const { io }=require('../../frontend/node_modules/socket.io-client');
     for(const token of [null,owner]){
       const client=io(base,{auth:{token},reconnection:false,timeout:3000});
@@ -52,8 +52,28 @@ test('Bizflow: disposable full-stack API', async t => {
           const rooms=require('../server').io.sockets.sockets.get(client.id).rooms;
           assert.ok(rooms.has(users.customer.id));
           assert.ok(!rooms.has(users.admin.id));
+          assert.ok(!rooms.has('role:admin'));
         }
       }finally{client.close()}
+    }
+    const adminSocket = io(base, { auth: { token: admin }, reconnection: false, timeout: 3000 });
+    const customerSocket = io(base, { auth: { token: owner }, reconnection: false, timeout: 3000 });
+    try {
+      await Promise.all([
+        new Promise((res, rej) => adminSocket.once('connect', res).once('connect_error', rej)),
+        new Promise((res, rej) => customerSocket.once('connect', res).once('connect_error', rej)),
+      ]);
+      const adminGot = [];
+      const customerGot = [];
+      adminSocket.on('notification:new', (n) => adminGot.push(n));
+      customerSocket.on('notification:new', (n) => customerGot.push(n));
+      await api('/invoices', staff, { customer: customer.id, items: [{ description: 'Socket check', quantity: 1, price: 25 }] }, 201);
+      await new Promise((r) => setTimeout(r, 150));
+      assert.ok(adminGot.some((n) => n.type === 'invoice'));
+      assert.equal(customerGot.length, 0);
+    } finally {
+      adminSocket.close();
+      customerSocket.close();
     }
   });
   await t.test('owner scope, price, invalid status, concurrent overlapping slots and cancellation',async()=>{

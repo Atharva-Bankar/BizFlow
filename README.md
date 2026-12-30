@@ -235,8 +235,8 @@ Full endpoint documentation is available in [`backend/API.md`](backend/API.md).
 
 ## Known Limitations
 
-- Socket.IO authentication and per-user room isolation are implemented and tested on the backend, while the UI currently fetches notifications over REST on navigation/dropdown open rather than subscribing to live socket pushes.
 - No destructive seed script targets production databases; only the disposable `local.cjs` demo populates fictional fixtures.
+- Real-time notification pushes use Socket.IO (`notification:new`) with REST fallback on navigation/dropdown open.
 
 ---
 

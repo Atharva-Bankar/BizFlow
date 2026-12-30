@@ -74,7 +74,9 @@ const CustomerDetail = () => {
               {customer.name.charAt(0)}
             </div>
             <h3 style={{ fontFamily: 'Fraunces, serif', fontWeight: 700, fontSize: '18px' }}>{customer.name}</h3>
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{customer.city}, {customer.state}</p>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+              {[customer.city, customer.state].filter(Boolean).join(', ') || 'Location not provided'}
+            </p>
             {lastBooking && (
               <div style={{ marginTop: '12px', padding: '8px 12px', background: 'var(--bg)', borderRadius: 'var(--radius)', fontSize: '12px', color: 'var(--text-secondary)' }}>
                 <strong>Last Booking:</strong> {lastBooking.service?.name} on {formatDate(lastBooking.date)}
@@ -91,8 +93,8 @@ const CustomerDetail = () => {
               { icon: Phone, value: customer.phone || 'Not provided' },
               { icon: MapPin, value: `${customer.address || ''} ${customer.city || ''} ${customer.state || ''}`.trim() || 'Not provided' },
               { icon: Calendar, value: customer.dateOfBirth ? formatDate(customer.dateOfBirth) : 'Not provided' },
-            ].map(({ icon: Icon, value }) => (
-              <div key={value} style={{ display: 'flex', gap: '10px', marginBottom: '12px', alignItems: 'flex-start' }}>
+            ].map(({ icon: Icon, value }, idx) => (
+              <div key={idx} style={{ display: 'flex', gap: '10px', marginBottom: '12px', alignItems: 'flex-start' }}>
                 <Icon size={15} style={{ color: 'var(--primary)', marginTop: '2px', flexShrink: 0 }} />
                 <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{value}</span>
               </div>

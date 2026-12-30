@@ -2,6 +2,7 @@ const Booking = require('../models/Booking');
 const {customerScope} = require('../utils/access');
 const schedule = require('../services/scheduling');
 const Notification = require('../models/Notification');
+const { emitNotification } = require('../utils/notify');
 const { logAudit } = require('../utils/auditLogger');
 
 // @desc    Get all bookings
@@ -74,12 +75,13 @@ const createBooking = async (req, res, next) => {
     const booking=await schedule(req);
     const {customer,service,date,price:bookingPrice}=booking;
     // Create notification
-    await Notification.create({
+    const createdNotice = await Notification.create({
       title: 'New Booking Created',
       message: `New booking for ${customer.name} (${service.name}) scheduled on ${new Date(date).toLocaleDateString()}`,
       type: 'booking',
       link: `/bookings`,
     });
+    emitNotification(req.app.get('io'), createdNotice);
 
     await logAudit({
       user: req.user,
@@ -107,12 +109,13 @@ const updateBooking = async (req, res, next) => {
     const booking=await schedule(req,existing);
     // Notify on status change
     if (req.body.status && req.body.status !== oldStatus) {
-      await Notification.create({
+      const statusNotice = await Notification.create({
         title: `Booking ${req.body.status.toUpperCase()}`,
         message: `Booking for ${booking.customer?.name} (${booking.service?.name}) marked as ${req.body.status}`,
         type: 'booking',
         link: `/bookings`,
       });
+      emitNotification(req.app.get('io'), statusNotice);
 
       await logAudit({
         user: req.user,

@@ -45,7 +45,7 @@ This document details all REST API endpoints for **BIZFLOW**, including authenti
 - **Access**: Public
 - **Body**:
   ```json
-  { "email": "admin@bizflow.com", "password": "admin123" }
+  { "email": "admin@example.test", "password": "<your-password>" }
   ```
 - **Response `200 OK`**:
   ```json
@@ -53,7 +53,7 @@ This document details all REST API endpoints for **BIZFLOW**, including authenti
     "success": true,
     "message": "Login successful",
     "token": "eyJhbGciOiJIUzI1NiIsIn...",
-    "user": { "_id": "...", "name": "Atharva Admin", "email": "admin@bizflow.com", "role": "admin" }
+    "user": { "_id": "...", "name": "Morgan Demo", "email": "admin@example.test", "role": "admin" }
   }
   ```
 
@@ -67,7 +67,7 @@ This document details all REST API endpoints for **BIZFLOW**, including authenti
 
 ### `PUT /api/auth/change-password`
 - **Access**: Protected
-- **Body**: `{ "currentPassword": "admin123", "newPassword": "newsecretpassword" }`
+- **Body**: `{ "currentPassword": "<current-password>", "newPassword": "<new-password>" }`
 
 ---
 
