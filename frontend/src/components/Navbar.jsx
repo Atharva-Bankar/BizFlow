@@ -158,7 +158,7 @@ const Navbar = ({ onMenuToggle }) => {
           aria-label="Global Search"
         />
         {searchLoading && (
-          <Loader2 size={16} className="spinner" style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+          <Loader2 size={16} className="spinner" style={{ position: 'absolute', right: '14px', top: '12px', color: 'var(--text-muted)', pointerEvents: 'none' }} />
         )}
 
         {/* Global Search Results Dropdown */}

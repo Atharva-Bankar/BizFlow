@@ -122,7 +122,7 @@ const Tasks = () => {
       {loading ? <LoadingSpinner /> : filteredTasks.length === 0 ? (
         <EmptyState icon={CheckSquare} title="No tasks found" message="Create a task and assign it to a team member." action={isAdmin() ? <button className="btn btn-primary" onClick={openAdd}><Plus size={14} /> Create Task</button> : null} />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
           {columns.map(col => {
             const colTasks = filteredTasks.filter(t => t.status === col.key);
             return (

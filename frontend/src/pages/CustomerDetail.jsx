@@ -61,7 +61,7 @@ const CustomerDetail = () => {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 290px) minmax(0, 1fr)', gap: '18px' }}>
         {/* Profile Details Column */}
         <div>
           <div className="card card-body" style={{ textAlign: 'center', marginBottom: '16px' }}>

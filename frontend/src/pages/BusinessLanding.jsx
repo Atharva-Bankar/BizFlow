@@ -293,7 +293,7 @@ const BusinessLanding = () => {
                   <label className="auth-label">EMAIL ADDRESS</label>
                   <input
                     type="email"
-                    className="form-control auth-input"
+                    className="form-control"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     required
@@ -306,7 +306,7 @@ const BusinessLanding = () => {
                   <div className="auth-password-wrap">
                     <input
                       type={showPw ? 'text' : 'password'}
-                      className="form-control auth-input"
+                      className="form-control"
                       value={password}
                       onChange={e => setPassword(e.target.value)}
                       required
