@@ -1,5 +1,7 @@
 # BIZFLOW — Business Management & Analytics Platform
 
+[![CI](https://github.com/Atharva-Bankar/BizFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/Atharva-Bankar/BizFlow/actions/workflows/ci.yml)
+
 **BizFlow** is a full-stack business operations and analytics platform built with **React 19**, **Vite**, **Node.js**, **Express**, and **MongoDB**. It brings CRM, employee management, service catalogues, appointment scheduling, sales orders, invoicing, PDF generation, expense tracking, payments, reports, tasks, notifications, global search, and compliance audit logs into one role-based web application.
 
 ---
