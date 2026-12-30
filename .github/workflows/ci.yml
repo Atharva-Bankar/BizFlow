@@ -20,6 +20,9 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - name: Install frontend socket.io-client for integration test
+        working-directory: frontend
+        run: npm ci
       - run: npm test
 
   frontend-build:
