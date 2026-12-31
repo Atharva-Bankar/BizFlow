@@ -15,7 +15,6 @@ const EMPTY_FORM = { name: '', description: '', category: '', price: '', duratio
 const Services = () => {
   const { isCustomer, isAdmin }=useAuth();
   const [services, setServices] = useState([]);
-  const [pagination, setPagination] = useState({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -31,16 +30,21 @@ const Services = () => {
   const [error, setError] = useState('');
 
   const fetchServices = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await servicesAPI.getAll({ search, category: categoryFilter, status: statusFilter, page, limit: 12 });
       setServices(res.data.services);
-      setPagination(res.data.pagination);
     } catch { setError('Failed to load services'); }
     finally { setLoading(false); }
   }, [search, categoryFilter, statusFilter, page]);
 
-  useEffect(() => { fetchServices(); }, [fetchServices]);
+  useEffect(() => {
+    let active = true;
+    servicesAPI.getAll({ search, category: categoryFilter, status: statusFilter, page, limit: 12 })
+      .then((res) => { if (active) setServices(res.data.services); })
+      .catch(() => { if (active) setError('Failed to load services'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [search, categoryFilter, statusFilter, page]);
 
   const handleChange = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
   const openAdd = () => { setForm(EMPTY_FORM); setEditService(null); setShowModal(true); };

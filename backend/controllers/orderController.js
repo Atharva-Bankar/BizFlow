@@ -1,5 +1,6 @@
 const Order = require('../models/Order');
 const Customer = require('../models/Customer');
+const Invoice = require('../models/Invoice');
 const { fail, fields } = require('../utils/access');
 const { logAudit } = require('../utils/auditLogger');
 
@@ -129,7 +130,18 @@ const updateOrder = async (req, res, next) => {
 // @access  Admin
 const deleteOrder = async (req, res, next) => {
   try {
-    const order = await Order.findByIdAndDelete(req.params.id);
+    const existing = await Order.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: 'Order not found' });
+
+    const linkedInvoice = await Invoice.exists({ order: existing._id });
+    if (linkedInvoice) {
+      return res.status(409).json({
+        success: false,
+        message: 'Cannot delete an order linked to an invoice',
+      });
+    }
+
+    const order = await Order.findByIdAndDelete(existing._id);
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
     await logAudit({

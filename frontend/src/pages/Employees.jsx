@@ -90,7 +90,6 @@ const Employees = () => {
   const [error, setError] = useState('');
 
   const fetchEmployees = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await employeesAPI.getAll({ search, status: statusFilter, page, limit: 10 });
       setEmployees(res.data.employees);
@@ -99,7 +98,18 @@ const Employees = () => {
     finally { setLoading(false); }
   }, [search, statusFilter, page]);
 
-  useEffect(() => { fetchEmployees(); }, [fetchEmployees]);
+  useEffect(() => {
+    let active = true;
+    employeesAPI.getAll({ search, status: statusFilter, page, limit: 10 })
+      .then((res) => {
+        if (!active) return;
+        setEmployees(res.data.employees);
+        setPagination(res.data.pagination);
+      })
+      .catch(() => { if (active) setError('Failed to load employees'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [search, statusFilter, page]);
 
   const handleChange = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
 

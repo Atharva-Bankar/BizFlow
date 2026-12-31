@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Search, ShieldAlert, Filter, Clock, User, Layers } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, ShieldAlert } from 'lucide-react';
 import { auditLogsAPI } from '../services/api';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
@@ -35,28 +35,28 @@ const AuditLogs = () => {
   const [actionFilter, setActionFilter] = useState('');
   const [page, setPage] = useState(1);
 
-  const fetchLogs = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await auditLogsAPI.getAll({
-        search,
-        module: moduleFilter,
-        action: actionFilter,
-        page,
-        limit: 15
-      });
-      setLogs(res.data.logs || []);
-      setPagination(res.data.pagination || {});
-    } catch (err) {
-      console.error('Failed to fetch audit logs:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [search, moduleFilter, actionFilter, page]);
-
   useEffect(() => {
-    fetchLogs();
-  }, [fetchLogs]);
+    let active = true;
+    auditLogsAPI.getAll({
+      search,
+      module: moduleFilter,
+      action: actionFilter,
+      page,
+      limit: 15
+    })
+      .then((res) => {
+        if (!active) return;
+        setLogs(res.data.logs || []);
+        setPagination(res.data.pagination || {});
+      })
+      .catch((err) => {
+        console.error('Failed to fetch audit logs:', err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [search, moduleFilter, actionFilter, page]);
 
   return (
     <div>

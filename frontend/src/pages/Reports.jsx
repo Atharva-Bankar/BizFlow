@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BarChart2, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { reportsAPI } from '../services/api';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -34,23 +34,21 @@ const Reports = () => {
     { key: 'customers', label: 'Customers' },
   ];
 
-  const fetchReport = async () => {
-    setLoading(true);
-    try {
-      const fn = {
-        revenue: reportsAPI.getRevenue,
-        expenses: reportsAPI.getExpenses,
-        profit: reportsAPI.getProfit,
-        bookings: reportsAPI.getBookings,
-        customers: reportsAPI.getCustomers,
-      }[activeReport];
-      const res = await fn({ filter });
-      setData(res.data);
-    } catch { setData(null); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => { fetchReport(); }, [activeReport, filter]);
+  useEffect(() => {
+    let active = true;
+    const fn = {
+      revenue: reportsAPI.getRevenue,
+      expenses: reportsAPI.getExpenses,
+      profit: reportsAPI.getProfit,
+      bookings: reportsAPI.getBookings,
+      customers: reportsAPI.getCustomers,
+    }[activeReport];
+    fn({ filter })
+      .then((res) => { if (active) setData(res.data); })
+      .catch(() => { if (active) setData(null); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [activeReport, filter]);
 
   const handleExportCSV = () => {
     if (!data) return;

@@ -7,7 +7,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 const Settings = () => {
   const { user, updateUser, isAdmin } = useAuth();
   const [settings, setSettings] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(isAdmin()));
   const [saving, setSaving] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [pwSaving, setPwSaving] = useState(false);
@@ -19,12 +19,9 @@ const Settings = () => {
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
 
   useEffect(() => {
-    if (isAdmin()) {
-      settingsAPI.get().then(r => setSettings(r.data.settings)).finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, []);
+    if (!isAdmin()) return;
+    settingsAPI.get().then(r => setSettings(r.data.settings)).finally(() => setLoading(false));
+  }, [isAdmin]);
 
   const handleSettingsChange = e => setSettings(prev => ({ ...prev, [e.target.name]: e.target.value }));
 

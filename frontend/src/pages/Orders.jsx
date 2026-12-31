@@ -12,7 +12,6 @@ const EMPTY_FORM = { customer: '', status: 'pending', paymentStatus: 'pending', 
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
-  const [pagination, setPagination] = useState({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -28,16 +27,21 @@ const Orders = () => {
   const [customers, setCustomers] = useState([]);
 
   const fetchOrders = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await ordersAPI.getAll({ status: statusFilter, page, limit: 10 });
       setOrders(res.data.orders);
-      setPagination(res.data.pagination);
     } catch { setError('Failed to load orders'); }
     finally { setLoading(false); }
   }, [statusFilter, page]);
 
-  useEffect(() => { fetchOrders(); }, [fetchOrders]);
+  useEffect(() => {
+    let active = true;
+    ordersAPI.getAll({ status: statusFilter, page, limit: 10 })
+      .then((res) => { if (active) setOrders(res.data.orders); })
+      .catch(() => { if (active) setError('Failed to load orders'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [statusFilter, page]);
   useEffect(() => { customersAPI.getAll({ limit: 100 }).then(r => setCustomers(r.data.customers || [])); }, []);
 
   const handleChange = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));

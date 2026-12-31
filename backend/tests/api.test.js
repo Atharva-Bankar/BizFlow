@@ -120,6 +120,19 @@ test('Bizflow: disposable full-stack API', async t => {
     await api('/invoices/'+doc._id,admin,undefined,400,'DELETE');
     await api('/invoices',staff,{customer:customer.id,items:[{description:'X',quantity:1,price:100}],taxRate:150},400);
     await api('/invoices',staff,{customer:customer.id,items:[{description:'X',quantity:1,price:100}],discount:150},400);
+
+    // Zero-value invoice stays pending when edited (not erroneously flipped to paid)
+    const {invoice:zeroInv}=await api('/invoices',staff,{customer:customer.id,
+      items:[{description:'Complimentary',quantity:1,price:0}]},201);
+    assert.equal(zeroInv.paymentStatus,'pending');
+    const {invoice:editedZero}=await api('/invoices/'+zeroInv._id,staff,{notes:'Updated zero invoice'},200,'PUT');
+    assert.equal(editedZero.paymentStatus,'pending');
+    const {invoice:discountedZero}=await api('/invoices/'+zeroInv._id,staff,{
+      items:[{description:'Discounted',quantity:1,price:100}],discount:100
+    },200,'PUT');
+    assert.equal(discountedZero.total,0);
+    assert.equal(discountedZero.paymentStatus,'pending');
+    await api('/invoices/'+zeroInv._id,admin,undefined,200,'DELETE');
   });
   await t.test('orders enforce backend math, tasks protect assignedBy, and invoices verify linked refs', async () => {
     const otherCust = (await api('/customers', staff, { name: 'Jordan Demo', email: 'jordan@example.test' }, 201)).customer;
@@ -137,6 +150,13 @@ test('Bizflow: disposable full-stack API', async t => {
       order: order._id,
       items: [{ description: 'Wrong ref', quantity: 1, price: 10 }],
     }, 400);
+    // Order linked to an invoice cannot be deleted
+    const { invoice: linkedInv } = await api('/invoices', staff, {
+      customer: customer.id,
+      order: order._id,
+      items: [{ description: 'Linked order invoice', quantity: 1, price: 76.5 }],
+    }, 201);
+    await api('/orders/' + order._id, admin, undefined, 409, 'DELETE');
     const { task } = await api('/tasks', admin, {
       title: 'Audit test',
       assignedTo: employee.id,
@@ -148,7 +168,14 @@ test('Bizflow: disposable full-stack API', async t => {
     const fetchedTasks = (await api('/tasks', admin)).tasks;
     assert.equal(fetchedTasks.find(row => row._id === task._id).assignedBy._id, users.admin.id);
     await api('/tasks/' + task._id, admin, undefined, 200, 'DELETE');
-    await api('/orders/' + order._id, admin, undefined, 200, 'DELETE');
+    // Still blocked even after invoice is soft-deleted (preserves historical reference)
+    await api('/invoices/' + linkedInv._id, admin, undefined, 200, 'DELETE');
+    await api('/orders/' + order._id, admin, undefined, 409, 'DELETE');
+    const { order: freeOrder } = await api('/orders', staff, {
+      customer: customer.id,
+      items: [{ name: 'Freebie Pack', quantity: 1, price: 10 }],
+    }, 201);
+    await api('/orders/' + freeOrder._id, admin, undefined, 200, 'DELETE');
     await api('/customers/' + otherCust._id, admin, undefined, 200, 'DELETE');
   });
   await t.test('reports exclude soft-deleted/pending/cancelled records and regex search is safe', async () => {

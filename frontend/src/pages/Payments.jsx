@@ -13,10 +13,9 @@ import { DollarSign, Clock, RotateCcw } from 'lucide-react';
 const EMPTY_FORM = { customer: '', invoice: '', amount: '', paymentMethod: 'cash', status: 'paid', notes: '' };
 
 const Payments = () => {
-  const { isCustomer, isAdmin }=useAuth();
+  const { isCustomer } = useAuth();
   const [payments, setPayments] = useState([]);
   const [summary, setSummary] = useState({});
-  const [pagination, setPagination] = useState({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -30,22 +29,31 @@ const Payments = () => {
   const [invoices, setInvoices] = useState([]);
 
   const fetchPayments = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await paymentsAPI.getAll({ status: statusFilter, page, limit: 10 });
       setPayments(res.data.payments);
       setSummary(res.data.summary || {});
-      setPagination(res.data.pagination);
     } catch { setError('Failed to load payments'); }
     finally { setLoading(false); }
   }, [statusFilter, page]);
 
-  useEffect(() => { fetchPayments(); }, [fetchPayments]);
   useEffect(() => {
-    if(isCustomer())return;
+    let active = true;
+    paymentsAPI.getAll({ status: statusFilter, page, limit: 10 })
+      .then((res) => {
+        if (!active) return;
+        setPayments(res.data.payments);
+        setSummary(res.data.summary || {});
+      })
+      .catch(() => { if (active) setError('Failed to load payments'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [statusFilter, page]);
+  useEffect(() => {
+    if (isCustomer()) return;
     customersAPI.getAll({ limit: 100 }).then(r => setCustomers(r.data.customers || []));
     invoicesAPI.getAll({ limit: 100, paymentStatus: 'pending' }).then(r => setInvoices(r.data.invoices || []));
-  }, [showModal]);
+  }, [showModal, isCustomer]);
 
   const handleChange = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
 

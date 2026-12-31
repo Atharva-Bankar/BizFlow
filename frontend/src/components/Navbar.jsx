@@ -75,25 +75,28 @@ const Navbar = ({ onMenuToggle }) => {
   // Debounced global search
   useEffect(() => {
     if (!search || search.trim().length < 2) {
-      setSearchResults(null);
-      setSearchLoading(false);
       return;
     }
 
-    setSearchLoading(true);
+    let active = true;
     const timer = setTimeout(async () => {
+      if (active) setSearchLoading(true);
       try {
         const res = await searchAPI.global(search.trim());
+        if (!active) return;
         setSearchResults(res.data.results);
         setShowSearchResults(true);
       } catch (err) {
         console.error('Search error:', err);
       } finally {
-        setSearchLoading(false);
+        if (active) setSearchLoading(false);
       }
     }, 280);
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [search]);
 
   const fetchNotifications = async () => {

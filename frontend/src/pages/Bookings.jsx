@@ -35,7 +35,6 @@ const Bookings = () => {
   const [employees, setEmployees] = useState([]);
 
   const fetchBookings = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await bookingsAPI.getAll({ status: statusFilter, startDate, endDate, page, limit: 10 });
       setBookings(res.data.bookings);
@@ -44,13 +43,24 @@ const Bookings = () => {
     finally { setLoading(false); }
   }, [statusFilter, startDate, endDate, page]);
 
-  useEffect(() => { fetchBookings(); }, [fetchBookings]);
+  useEffect(() => {
+    let active = true;
+    bookingsAPI.getAll({ status: statusFilter, startDate, endDate, page, limit: 10 })
+      .then((res) => {
+        if (!active) return;
+        setBookings(res.data.bookings);
+        setPagination(res.data.pagination);
+      })
+      .catch(() => { if (active) setError('Failed to load bookings'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [statusFilter, startDate, endDate, page]);
 
   useEffect(() => {
-    if(!isCustomer())     customersAPI.getAll({ limit: 100 }).then(r => setCustomers(r.data.customers || []));
+    if (!isCustomer()) customersAPI.getAll({ limit: 100 }).then(r => setCustomers(r.data.customers || []));
     servicesAPI.getAll({ limit: 100, status: 'active' }).then(r => setServices(r.data.services || []));
-    if(!isCustomer())     employeesAPI.getAll({ limit: 100, status: 'active' }).then(r => setEmployees(r.data.employees || []));
-  }, []);
+    if (!isCustomer()) employeesAPI.getAll({ limit: 100, status: 'active' }).then(r => setEmployees(r.data.employees || []));
+  }, [isCustomer]);
 
   const handleChange = e => {
     const { name, value } = e.target;

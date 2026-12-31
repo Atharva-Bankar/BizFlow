@@ -538,7 +538,7 @@ const BusinessLanding = () => {
               The modern business operations platform. Manage smarter, grow faster.
             </p>
             <div className="footer-copyright">
-              © {new Date().getFullYear()} BizFlow Inc. All rights reserved.
+              © 2026 BizFlow Inc. All rights reserved.
             </div>
           </div>
 

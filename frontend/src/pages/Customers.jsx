@@ -83,7 +83,6 @@ const Customers = () => {
   const [error, setError] = useState('');
 
   const fetchCustomers = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await customersAPI.getAll({ search, status: statusFilter, page, limit: 10 });
       setCustomers(res.data.customers);
@@ -92,7 +91,18 @@ const Customers = () => {
     finally { setLoading(false); }
   }, [search, statusFilter, page]);
 
-  useEffect(() => { fetchCustomers(); }, [fetchCustomers]);
+  useEffect(() => {
+    let active = true;
+    customersAPI.getAll({ search, status: statusFilter, page, limit: 10 })
+      .then((res) => {
+        if (!active) return;
+        setCustomers(res.data.customers);
+        setPagination(res.data.pagination);
+      })
+      .catch(() => { if (active) setError('Failed to load customers'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [search, statusFilter, page]);
 
   const handleChange = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
 

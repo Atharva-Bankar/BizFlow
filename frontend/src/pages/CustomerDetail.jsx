@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Mail, Phone, MapPin, Calendar, Clock, TrendingUp, CheckCircle2, XCircle } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, MapPin, Calendar } from 'lucide-react';
 import { customersAPI } from '../services/api';
 import LoadingSpinner from '../components/LoadingSpinner';
 import StatusBadge from '../components/StatusBadge';

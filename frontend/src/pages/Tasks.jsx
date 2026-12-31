@@ -28,7 +28,6 @@ const Tasks = () => {
   const [employees, setEmployees] = useState([]);
 
   const fetchTasks = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await tasksAPI.getAll({ status: statusFilter, priority: priorityFilter, limit: 50 });
       setTasks(res.data.tasks);
@@ -36,7 +35,14 @@ const Tasks = () => {
     finally { setLoading(false); }
   }, [statusFilter, priorityFilter]);
 
-  useEffect(() => { fetchTasks(); }, [fetchTasks]);
+  useEffect(() => {
+    let active = true;
+    tasksAPI.getAll({ status: statusFilter, priority: priorityFilter, limit: 50 })
+      .then((res) => { if (active) setTasks(res.data.tasks); })
+      .catch(() => { if (active) setError('Failed to load tasks'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [statusFilter, priorityFilter]);
   useEffect(() => { employeesAPI.getAll({ limit: 100, status: 'active' }).then(r => setEmployees(r.data.employees || [])); }, []);
 
   const handleChange = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));

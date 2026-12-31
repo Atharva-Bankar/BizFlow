@@ -11,16 +11,18 @@ const Notifications = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [successMsg, setSuccessMsg] = useState('');
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await notificationsAPI.getAll();
-      setNotifications(res.data.notifications || []);
-      setUnreadCount(res.data.unreadCount || 0);
-    } catch { /* silent */ }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => { fetchNotifications(); }, []);
+  useEffect(() => {
+    let active = true;
+    notificationsAPI.getAll()
+      .then((res) => {
+        if (!active) return;
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || 0);
+      })
+      .catch(() => { /* silent */ })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const handleMarkRead = async (id) => {
     try {

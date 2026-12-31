@@ -35,7 +35,6 @@ const Invoices = () => {
   const [pdfLoading, setPdfLoading] = useState(null);
 
   const fetchInvoices = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await invoicesAPI.getAll({ search, paymentStatus: statusFilter, page, limit: 10 });
       setInvoices(res.data.invoices);
@@ -44,8 +43,21 @@ const Invoices = () => {
     finally { setLoading(false); }
   }, [search, statusFilter, page]);
 
-  useEffect(() => { fetchInvoices(); }, [fetchInvoices]);
-  useEffect(() => { if(!isCustomer()) customersAPI.getAll({ limit: 100 }).then(r => setCustomers(r.data.customers || [])); }, []);
+  useEffect(() => {
+    let active = true;
+    invoicesAPI.getAll({ search, paymentStatus: statusFilter, page, limit: 10 })
+      .then((res) => {
+        if (!active) return;
+        setInvoices(res.data.invoices);
+        setPagination(res.data.pagination);
+      })
+      .catch(() => { if (active) setError('Failed to load invoices'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [search, statusFilter, page]);
+  useEffect(() => {
+    if (!isCustomer()) customersAPI.getAll({ limit: 100 }).then(r => setCustomers(r.data.customers || []));
+  }, [isCustomer]);
 
   const handleChange = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
   const handleItemChange = (i, field, value) => setForm(prev => {

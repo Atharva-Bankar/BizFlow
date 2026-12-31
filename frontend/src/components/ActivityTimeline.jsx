@@ -9,7 +9,7 @@ const TYPE_ICONS = {
   default: Clock
 };
 
-const ActivityTimeline = ({ items = [], title = 'Activity History' }) => {
+const ActivityTimeline = ({ items = [] }) => {
   if (!items || items.length === 0) {
     return (
       <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
@@ -22,7 +22,6 @@ const ActivityTimeline = ({ items = [], title = 'Activity History' }) => {
     <div className="activity-timeline">
       {items.map((item, index) => {
         const IconComponent = TYPE_ICONS[item.type] || TYPE_ICONS.default;
-        const badgeClass = item.badge ? `badge-${item.badge}` : 'badge-primary';
 
         return (
           <div key={item.id || index} className="timeline-item">

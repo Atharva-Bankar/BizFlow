@@ -195,11 +195,15 @@ const updateInvoice = async (req, res, next) => {
     if (totals.total < existing.paidAmount) fail(400, 'Refund excess payments before reducing total');
     Object.assign(req.body, totals);
 
-    // Update payment status based on paidAmount vs new total
-    if (existing.paidAmount >= totals.total) {
-      req.body.paymentStatus = 'paid';
-    } else if (existing.paidAmount > 0) {
-      req.body.paymentStatus = 'pending';
+    // Update payment status based on paidAmount vs new total (preserve cancelled)
+    if (existing.paymentStatus !== 'cancelled') {
+      if (existing.paidAmount > 0 && existing.paidAmount >= totals.total) {
+        req.body.paymentStatus = 'paid';
+      } else if (totals.total === 0) {
+        req.body.paymentStatus = 'pending';
+      } else if (existing.paidAmount > 0 || existing.paymentStatus === 'paid') {
+        req.body.paymentStatus = 'pending';
+      }
     }
 
     const invoice = await Invoice.findOneAndUpdate({_id:existing._id,__v:existing.__v,isDeleted:false}, {$set:req.body,$inc:{__v:1}}, { new: true, runValidators: true })

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DollarSign, TrendingDown, TrendingUp, Users, UserCheck, Calendar, Clock, CheckCircle, Plus, ArrowUpRight } from 'lucide-react';
-import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { dashboardAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import StatCard from '../components/StatCard';
@@ -23,7 +23,6 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [revenueData, setRevenueData] = useState([]);
-  const [expenseData, setExpenseData] = useState([]);
   const [bookingsByStatus, setBookingsByStatus] = useState([]);
   const [recentBookings, setRecentBookings] = useState([]);
   const [recentPayments, setRecentPayments] = useState([]);
@@ -36,46 +35,47 @@ const Dashboard = () => {
   const [endDate, setEndDate] = useState('');
 
   useEffect(() => {
-    fetchDashboardData();
+    let active = true;
+    Promise.all([
+      dashboardAPI.getStats({ range: selectedRange, startDate, endDate }),
+      dashboardAPI.getBookingData(),
+      dashboardAPI.getRecentData(),
+    ])
+      .then(([statsRes, bookingRes, recentRes]) => {
+        if (!active) return;
+        setStats(statsRes.data.stats);
+        setBookingsByStatus(bookingRes.data.bookingsByStatus || []);
+        setRecentBookings(recentRes.data.recentBookings || []);
+        setRecentPayments(recentRes.data.recentPayments || []);
+        setPopularServices(recentRes.data.popularServices || []);
+        setEmployeeWorkload(recentRes.data.employeeWorkload || []);
+      })
+      .catch((err) => {
+        console.error('Dashboard error:', err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, [selectedRange, startDate, endDate]);
 
   useEffect(() => {
-    fetchRevenueData();
+    let active = true;
+    dashboardAPI.getRevenue({ period })
+      .then((res) => {
+        if (!active) return;
+        const rev = res.data.revenueData || [];
+        const exp = res.data.expenseData || [];
+        const months = [...new Set([...rev.map(r => r._id), ...exp.map(e => e._id)])].sort();
+        setRevenueData(months.map(m => ({
+          month: formatMonth(m),
+          Revenue: rev.find(r => r._id === m)?.revenue || 0,
+          Expenses: exp.find(e => e._id === m)?.expenses || 0,
+        })));
+      })
+      .catch(() => { /* silent */ });
+    return () => { active = false; };
   }, [period]);
-
-  const fetchDashboardData = async () => {
-    try {
-      const [statsRes, bookingRes, recentRes] = await Promise.all([
-        dashboardAPI.getStats({ range: selectedRange, startDate, endDate }),
-        dashboardAPI.getBookingData(),
-        dashboardAPI.getRecentData(),
-      ]);
-      setStats(statsRes.data.stats);
-      setBookingsByStatus(bookingRes.data.bookingsByStatus || []);
-      setRecentBookings(recentRes.data.recentBookings || []);
-      setRecentPayments(recentRes.data.recentPayments || []);
-      setPopularServices(recentRes.data.popularServices || []);
-      setEmployeeWorkload(recentRes.data.employeeWorkload || []);
-    } catch (err) {
-      console.error('Dashboard error:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchRevenueData = async () => {
-    try {
-      const res = await dashboardAPI.getRevenue({ period });
-      const rev = res.data.revenueData || [];
-      const exp = res.data.expenseData || [];
-      const months = [...new Set([...rev.map(r => r._id), ...exp.map(e => e._id)])].sort();
-      setRevenueData(months.map(m => ({
-        month: formatMonth(m),
-        Revenue: rev.find(r => r._id === m)?.revenue || 0,
-        Expenses: exp.find(e => e._id === m)?.expenses || 0,
-      })));
-    } catch { /* silent */ }
-  };
 
   if (loading) return <LoadingSpinner />;
 

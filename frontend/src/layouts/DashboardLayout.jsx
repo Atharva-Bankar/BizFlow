@@ -6,19 +6,15 @@ import { Sparkles, Check } from 'lucide-react';
 
 const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [rotatedIn, setRotatedIn] = useState(false);
-  const [showRotateToast, setShowRotateToast] = useState(false);
+  const [rotatedIn] = useState(() => Boolean(sessionStorage.getItem('bizflow_rotate_entry')));
+  const [showRotateToast, setShowRotateToast] = useState(() => Boolean(sessionStorage.getItem('bizflow_rotate_entry')));
 
   useEffect(() => {
-    const wasRotated = sessionStorage.getItem('bizflow_rotate_entry');
-    if (wasRotated) {
-      sessionStorage.removeItem('bizflow_rotate_entry');
-      setRotatedIn(true);
-      setShowRotateToast(true);
-      const timer = setTimeout(() => setShowRotateToast(false), 3800);
-      return () => clearTimeout(timer);
-    }
-  }, []);
+    if (!rotatedIn) return;
+    sessionStorage.removeItem('bizflow_rotate_entry');
+    const timer = setTimeout(() => setShowRotateToast(false), 3800);
+    return () => clearTimeout(timer);
+  }, [rotatedIn]);
 
   return (
     <div className={`app-layout ${rotatedIn ? 'dashboard-stage-entering' : ''}`}>

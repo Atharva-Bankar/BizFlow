@@ -14,7 +14,6 @@ const EMPTY_FORM = { title: '', category: '', amount: '', date: new Date().toISO
 const Expenses = () => {
   const [expenses, setExpenses] = useState([]);
   const [categoryTotals, setCategoryTotals] = useState([]);
-  const [pagination, setPagination] = useState({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -31,17 +30,26 @@ const Expenses = () => {
   const [error, setError] = useState('');
 
   const fetchExpenses = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await expensesAPI.getAll({ category: categoryFilter, startDate, endDate, page, limit: 10 });
       setExpenses(res.data.expenses);
       setCategoryTotals(res.data.categoryTotals || []);
-      setPagination(res.data.pagination);
     } catch { setError('Failed to load expenses'); }
     finally { setLoading(false); }
   }, [categoryFilter, startDate, endDate, page]);
 
-  useEffect(() => { fetchExpenses(); }, [fetchExpenses]);
+  useEffect(() => {
+    let active = true;
+    expensesAPI.getAll({ category: categoryFilter, startDate, endDate, page, limit: 10 })
+      .then((res) => {
+        if (!active) return;
+        setExpenses(res.data.expenses);
+        setCategoryTotals(res.data.categoryTotals || []);
+      })
+      .catch(() => { if (active) setError('Failed to load expenses'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [categoryFilter, startDate, endDate, page]);
 
   const handleChange = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
   const openAdd = () => { setForm(EMPTY_FORM); setEditExpense(null); setShowModal(true); };
